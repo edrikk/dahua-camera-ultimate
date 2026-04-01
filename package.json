@@ -1,6 +1,6 @@
 {
   "name": "@pit5bul/homebridge-dahua-camera",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Homebridge plugin for direct Dahua IP camera integration with motion detection and FFmpeg streaming",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
