@@ -2,129 +2,361 @@
   "pluginAlias": "DahuaCamera",
   "pluginType": "platform",
   "singular": false,
+  "headerDisplay": "Homebridge plugin for direct Dahua IP camera integration. Each instance connects to one physical camera by IP — no NVR required.",
+  "footerDisplay": "For help and documentation, visit the [GitHub repository](https://github.com/pit5bul/homebridge-dahua-camera).",
   "schema": {
     "type": "object",
+    "required": ["host", "username", "password"],
     "properties": {
       "name": {
         "title": "Camera Name",
         "type": "string",
         "default": "Dahua Camera",
-        "description": "Display name for this camera in HomeKit"
+        "description": "Display name for this camera in HomeKit and Homebridge logs."
       },
       "host": {
-        "title": "Camera IP / Hostname",
+        "title": "Camera IP Address / Hostname",
         "type": "string",
-        "required": true,
-        "description": "IP address or hostname of the Dahua camera (not NVR)"
+        "format": "hostname",
+        "placeholder": "192.168.1.101",
+        "description": "The IP address or hostname of your Dahua camera."
       },
       "port": {
-        "title": "HTTP Port",
+        "title": "Camera Port",
         "type": "integer",
         "default": 80,
-        "description": "HTTP port of the camera (80 or 443)"
+        "minimum": 1,
+        "maximum": 65535,
+        "description": "The HTTP port of your camera (typically 80 or 443)."
       },
       "secure": {
         "title": "Use HTTPS",
         "type": "boolean",
-        "default": false
+        "default": false,
+        "description": "Enable if your camera uses HTTPS. Port 443 enables this automatically."
       },
       "username": {
         "title": "Username",
         "type": "string",
-        "required": true,
-        "default": "admin"
+        "placeholder": "admin",
+        "description": "The username for your camera."
       },
       "password": {
         "title": "Password",
         "type": "string",
-        "required": true
-      },
-      "channel": {
-        "title": "RTSP Channel",
-        "type": "integer",
-        "default": 1,
-        "description": "RTSP channel number (usually 1 for a single camera)"
+        "description": "The password for your camera."
       },
       "streamType": {
         "title": "Stream Type",
         "type": "string",
         "default": "mainstream",
         "oneOf": [
-          { "title": "Mainstream (1080p)", "enum": ["mainstream"] },
-          { "title": "Substream (lower quality)", "enum": ["substream"] },
+          { "title": "Mainstream (High Quality)", "enum": ["mainstream"] },
+          { "title": "Substream (Lower Quality)", "enum": ["substream"] },
           { "title": "Third Stream", "enum": ["thirdstream"] }
-        ]
+        ],
+        "description": "The stream type to use. Substream may reduce CPU usage."
+      },
+      "channel": {
+        "title": "RTSP Channel",
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "description": "RTSP channel number. Use 1 for a standard single-sensor camera."
       },
       "motion": {
-        "title": "Enable Motion Detection",
+        "title": "Enable Motion Sensor",
         "type": "boolean",
-        "default": true
+        "default": true,
+        "description": "Expose a motion sensor in HomeKit triggered by the camera's event stream."
       },
       "motionTimeout": {
         "title": "Motion Timeout (seconds)",
         "type": "integer",
-        "default": 1
+        "default": 1,
+        "minimum": 0,
+        "description": "Seconds after motion to reset the sensor. 0 = manual reset only."
       },
       "probeOnStartup": {
         "title": "Probe Stream on Startup",
         "type": "boolean",
-        "default": false
+        "default": false,
+        "description": "Run ffprobe to log stream codec info on startup. Useful for debugging."
       },
       "debugMotion": {
         "title": "Debug Motion Events",
         "type": "boolean",
-        "default": false
+        "default": false,
+        "description": "Enable verbose logging for motion detection events."
       },
       "videoProcessor": {
         "title": "Custom FFmpeg Path",
         "type": "string",
-        "description": "Path to custom FFmpeg binary (leave empty to use bundled ffmpeg-for-homebridge)"
+        "placeholder": "/usr/bin/ffmpeg",
+        "description": "Path to custom FFmpeg binary. Required for hardware encoders (VAAPI, NVENC, QuickSync, etc.) as the bundled FFmpeg doesn't include hardware support. Leave empty to use bundled FFmpeg (software encoding only)."
       },
       "videoConfig": {
         "title": "Video Configuration",
         "type": "object",
         "properties": {
-          "maxWidth": { "title": "Max Width", "type": "integer", "default": 1920 },
-          "maxHeight": { "title": "Max Height", "type": "integer", "default": 1080 },
-          "maxBitrate": { "title": "Max Bitrate (kbps)", "type": "integer", "default": 2000 },
-          "audio": { "title": "Enable Audio", "type": "boolean", "default": true },
-          "encoder": {
-            "title": "Hardware Encoder",
+          "source": {
+            "title": "Source",
             "type": "string",
-            "default": "software",
-            "oneOf": [
-              { "title": "Software (libx264)", "enum": ["software"] },
-              { "title": "VAAPI (Intel/AMD Linux)", "enum": ["vaapi"] },
-              { "title": "QuickSync (Intel)", "enum": ["quicksync"] },
-              { "title": "NVENC (NVIDIA)", "enum": ["nvenc"] },
-              { "title": "AMF (AMD)", "enum": ["amf"] },
-              { "title": "VideoToolbox (Apple)", "enum": ["videotoolbox"] },
-              { "title": "V4L2 (Raspberry Pi)", "enum": ["v4l2"] }
-            ]
+            "description": "FFmpeg source options. Auto-generated if empty. Override with a custom RTSP URL if needed."
+          },
+          "stillImageSource": {
+            "title": "Still Image Source",
+            "type": "string",
+            "description": "FFmpeg options for snapshot source. Auto-generated if empty."
+          },
+          "maxStreams": {
+            "title": "Max Concurrent Streams",
+            "type": "integer",
+            "default": 2,
+            "minimum": 1,
+            "maximum": 4,
+            "description": "Maximum number of simultaneous streams."
+          },
+          "maxWidth": {
+            "title": "Max Width",
+            "type": "integer",
+            "default": 1920,
+            "minimum": 320,
+            "maximum": 1920,
+            "description": "Maximum video width. HomeKit max is 1920."
+          },
+          "maxHeight": {
+            "title": "Max Height",
+            "type": "integer",
+            "default": 1080,
+            "minimum": 240,
+            "maximum": 1080,
+            "description": "Maximum video height. HomeKit max is 1080."
           },
           "resolutionMode": {
             "title": "Resolution Mode",
             "type": "string",
             "default": "adaptive",
             "oneOf": [
-              { "title": "Adaptive (HomeKit controlled)", "enum": ["adaptive"] },
-              { "title": "Force Max Resolution", "enum": ["force-max"] },
-              { "title": "Force Custom Resolution", "enum": ["force-custom"] }
-            ]
+              { "title": "Adaptive (HomeKit decides resolution)", "enum": ["adaptive"] },
+              { "title": "Force Max Resolution (Always use maxWidth/maxHeight)", "enum": ["force-max"] },
+              { "title": "Force Custom Resolution (Use customWidth/customHeight)", "enum": ["force-custom"] }
+            ],
+            "description": "How to handle HomeKit resolution requests. Use Force Max for hardware encoders that work better at a fixed resolution."
           },
-          "recording": { "title": "Enable HKSV Recording", "type": "boolean", "default": false },
-          "prebuffer": { "title": "Enable Prebuffer", "type": "boolean", "default": false },
-          "debug": { "title": "Debug FFmpeg Output", "type": "boolean", "default": false }
+          "customWidth": {
+            "title": "Custom Width",
+            "type": "integer",
+            "minimum": 320,
+            "maximum": 1920,
+            "description": "Custom width when resolutionMode is 'force-custom'."
+          },
+          "customHeight": {
+            "title": "Custom Height",
+            "type": "integer",
+            "minimum": 240,
+            "maximum": 1080,
+            "description": "Custom height when resolutionMode is 'force-custom'."
+          },
+          "maxBitrate": {
+            "title": "Max Bitrate (kbps)",
+            "type": "integer",
+            "default": 2000,
+            "minimum": 16,
+            "description": "Maximum video bitrate in kilobits per second."
+          },
+          "minBitrate": {
+            "title": "Min Bitrate (kbps)",
+            "type": "integer",
+            "default": 300,
+            "minimum": 0,
+            "description": "Minimum video bitrate."
+          },
+          "encoder": {
+            "title": "Video Encoder",
+            "type": "string",
+            "default": "software",
+            "oneOf": [
+              { "title": "Software (libx264) - Works everywhere", "enum": ["software"] },
+              { "title": "VAAPI - Intel/AMD GPU on Linux", "enum": ["vaapi"] },
+              { "title": "NVIDIA NVENC - NVIDIA GPU", "enum": ["nvenc"] },
+              { "title": "Intel QuickSync - Intel iGPU", "enum": ["quicksync"] },
+              { "title": "AMD AMF - AMD GPU", "enum": ["amf"] },
+              { "title": "Apple VideoToolbox - Mac only", "enum": ["videotoolbox"] },
+              { "title": "Raspberry Pi V4L2 - RPi 4+", "enum": ["v4l2"] }
+            ],
+            "description": "Hardware encoder reduces CPU usage by 70-90%. Requires a custom FFmpeg path with hardware support."
+          },
+          "qualityProfile": {
+            "title": "Quality Profile (Hardware Encoders Only)",
+            "type": "string",
+            "default": "",
+            "oneOf": [
+              { "title": "Use Encoder Defaults (Recommended)", "enum": [""] },
+              { "title": "Speed - Fastest encode, lower quality", "enum": ["speed"] },
+              { "title": "Balanced - Good balance (Recommended)", "enum": ["balanced"] },
+              { "title": "Quality - Best quality, slower encode", "enum": ["quality"] }
+            ],
+            "description": "Quality preset for hardware encoders. Leave empty to use encoder defaults."
+          },
+          "hwaccelDevice": {
+            "title": "Hardware Device Path (Advanced)",
+            "type": "string",
+            "placeholder": "/dev/dri/renderD128",
+            "description": "Hardware device path for VAAPI. Only change if you have multiple GPUs."
+          },
+          "audio": {
+            "title": "Enable Audio",
+            "type": "boolean",
+            "default": true,
+            "description": "Enable audio streaming."
+          },
+          "recording": {
+            "title": "Enable HomeKit Secure Video (HKSV)",
+            "type": "boolean",
+            "default": false,
+            "description": "Enable HKSV recording to iCloud when motion is detected. Requires iCloud storage and a HomeKit hub."
+          },
+          "prebuffer": {
+            "title": "Enable Prebuffering for HKSV",
+            "type": "boolean",
+            "default": false,
+            "description": "Capture video before motion is detected. Requires recording to be enabled."
+          },
+          "prebufferLength": {
+            "title": "Prebuffer Duration (ms)",
+            "type": "integer",
+            "default": 4000,
+            "minimum": 2000,
+            "maximum": 8000,
+            "description": "How many milliseconds of video to prebuffer. Default 4000ms."
+          },
+          "encoderOptions": {
+            "title": "Custom Encoder Options (Advanced)",
+            "type": "string",
+            "placeholder": "Leave empty for automatic",
+            "description": "Override encoder options. If empty, quality profile is used. E.g. '-quality 1 -g 30 -bf 0' for VAAPI."
+          },
+          "videoFilter": {
+            "title": "Custom Video Filter (Advanced)",
+            "type": "string",
+            "placeholder": "Leave empty for automatic",
+            "description": "Custom FFmpeg video filter. Leave empty — the plugin sets the correct filter automatically."
+          },
+          "mapvideo": {
+            "title": "Video Stream Map (Advanced)",
+            "type": "string",
+            "placeholder": "Leave empty for auto-detect",
+            "description": "FFmpeg stream mapping for video (e.g. '0:v:0'). Leave empty unless auto-detection fails."
+          },
+          "mapaudio": {
+            "title": "Audio Stream Map (Advanced)",
+            "type": "string",
+            "placeholder": "Leave empty for auto-detect",
+            "description": "FFmpeg stream mapping for audio (e.g. '0:a:0'). Leave empty unless auto-detection fails."
+          },
+          "packetSize": {
+            "title": "Packet Size",
+            "type": "integer",
+            "default": 1316,
+            "minimum": 188,
+            "description": "RTP packet size. Try smaller values if video is choppy. Must be a multiple of 188."
+          },
+          "vflip": {
+            "title": "Flip Vertically",
+            "type": "boolean",
+            "default": false,
+            "description": "Flip the video vertically."
+          },
+          "hflip": {
+            "title": "Flip Horizontally",
+            "type": "boolean",
+            "default": false,
+            "description": "Flip the video horizontally."
+          },
+          "debug": {
+            "title": "Debug FFmpeg Output",
+            "type": "boolean",
+            "default": false,
+            "description": "Show FFmpeg output in Homebridge logs."
+          }
         }
       }
     }
   },
   "layout": [
-    { "type": "fieldset", "title": "Camera Connection", "items": ["name", "host", "port", "secure", "username", "password"] },
-    { "type": "fieldset", "title": "Stream Settings", "items": ["streamType", "channel"] },
-    { "type": "fieldset", "title": "Motion Detection", "items": ["motion", "motionTimeout", "debugMotion"] },
-    { "type": "fieldset", "title": "Video", "items": ["videoConfig.encoder", "videoConfig.resolutionMode", "videoConfig.maxWidth", "videoConfig.maxHeight", "videoConfig.maxBitrate", "videoConfig.audio"] },
-    { "type": "fieldset", "title": "HomeKit Secure Video", "items": ["videoConfig.recording", "videoConfig.prebuffer"] },
-    { "type": "fieldset", "title": "Advanced", "items": ["videoProcessor", "probeOnStartup", "videoConfig.debug"] }
+    {
+      "type": "section",
+      "title": "Camera Connection",
+      "expandable": true,
+      "expanded": true,
+      "items": ["name", "host", "port", "secure", "username", "password"]
+    },
+    {
+      "type": "section",
+      "title": "Stream Settings",
+      "expandable": true,
+      "expanded": true,
+      "items": ["streamType", "channel"]
+    },
+    {
+      "type": "section",
+      "title": "Video Settings",
+      "expandable": true,
+      "expanded": false,
+      "items": [
+        "videoConfig.maxWidth",
+        "videoConfig.maxHeight",
+        "videoConfig.resolutionMode",
+        "videoConfig.customWidth",
+        "videoConfig.customHeight",
+        "videoConfig.maxBitrate",
+        "videoConfig.minBitrate",
+        "videoConfig.encoder",
+        "videoConfig.qualityProfile",
+        "videoConfig.audio"
+      ]
+    },
+    {
+      "type": "section",
+      "title": "HomeKit Secure Video (HKSV)",
+      "expandable": true,
+      "expanded": false,
+      "items": [
+        "videoConfig.recording",
+        "videoConfig.prebuffer",
+        "videoConfig.prebufferLength"
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Motion Detection",
+      "expandable": true,
+      "expanded": false,
+      "items": ["motion", "motionTimeout", "debugMotion"]
+    },
+    {
+      "type": "section",
+      "title": "Advanced Video",
+      "expandable": true,
+      "expanded": false,
+      "items": [
+        "videoConfig.encoderOptions",
+        "videoConfig.videoFilter",
+        "videoConfig.mapvideo",
+        "videoConfig.mapaudio",
+        "videoConfig.packetSize",
+        "videoConfig.vflip",
+        "videoConfig.hflip",
+        "videoConfig.debug"
+      ]
+    },
+    {
+      "type": "section",
+      "title": "FFmpeg Configuration",
+      "expandable": true,
+      "expanded": false,
+      "items": ["videoProcessor", "probeOnStartup"]
+    }
   ]
 }
