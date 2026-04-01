@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.1] - 2026-04-01
+
+### 🔧 Fixes
+
+- Minor internal fixes and improvements
+
 ## [1.0.0] - 2026-03-25
 
 ### 🎉 Initial Release
