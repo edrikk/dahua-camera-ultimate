@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [1.0.0] - 2026-03-25
+
+### 🎉 Initial Release
+
+First release of `homebridge-dahua-camera` — a direct Dahua IP camera plugin (not NVR-based).
+
+**Key features:**
+- Direct connection to individual Dahua IP cameras via CGI HTTP API
+- Auto-detects camera model, serial number, and firmware on startup
+- RTSP streaming (mainstream, substream, thirdstream)
+- Instant JPEG snapshots via CGI snapshot API
+- Real-time motion detection via event stream
+- Hardware acceleration support (VAAPI, QuickSync, NVENC, AMF, VideoToolbox, V4L2)
+- HomeKit Secure Video (HKSV) with prebuffering
+- Resolution mode control (adaptive / force-max / force-custom)
+- Homebridge Config UI X support

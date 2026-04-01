@@ -1,0 +1,130 @@
+{
+  "pluginAlias": "DahuaCamera",
+  "pluginType": "platform",
+  "singular": false,
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "title": "Camera Name",
+        "type": "string",
+        "default": "Dahua Camera",
+        "description": "Display name for this camera in HomeKit"
+      },
+      "host": {
+        "title": "Camera IP / Hostname",
+        "type": "string",
+        "required": true,
+        "description": "IP address or hostname of the Dahua camera (not NVR)"
+      },
+      "port": {
+        "title": "HTTP Port",
+        "type": "integer",
+        "default": 80,
+        "description": "HTTP port of the camera (80 or 443)"
+      },
+      "secure": {
+        "title": "Use HTTPS",
+        "type": "boolean",
+        "default": false
+      },
+      "username": {
+        "title": "Username",
+        "type": "string",
+        "required": true,
+        "default": "admin"
+      },
+      "password": {
+        "title": "Password",
+        "type": "string",
+        "required": true
+      },
+      "channel": {
+        "title": "RTSP Channel",
+        "type": "integer",
+        "default": 1,
+        "description": "RTSP channel number (usually 1 for a single camera)"
+      },
+      "streamType": {
+        "title": "Stream Type",
+        "type": "string",
+        "default": "mainstream",
+        "oneOf": [
+          { "title": "Mainstream (1080p)", "enum": ["mainstream"] },
+          { "title": "Substream (lower quality)", "enum": ["substream"] },
+          { "title": "Third Stream", "enum": ["thirdstream"] }
+        ]
+      },
+      "motion": {
+        "title": "Enable Motion Detection",
+        "type": "boolean",
+        "default": true
+      },
+      "motionTimeout": {
+        "title": "Motion Timeout (seconds)",
+        "type": "integer",
+        "default": 1
+      },
+      "probeOnStartup": {
+        "title": "Probe Stream on Startup",
+        "type": "boolean",
+        "default": false
+      },
+      "debugMotion": {
+        "title": "Debug Motion Events",
+        "type": "boolean",
+        "default": false
+      },
+      "videoProcessor": {
+        "title": "Custom FFmpeg Path",
+        "type": "string",
+        "description": "Path to custom FFmpeg binary (leave empty to use bundled ffmpeg-for-homebridge)"
+      },
+      "videoConfig": {
+        "title": "Video Configuration",
+        "type": "object",
+        "properties": {
+          "maxWidth": { "title": "Max Width", "type": "integer", "default": 1920 },
+          "maxHeight": { "title": "Max Height", "type": "integer", "default": 1080 },
+          "maxBitrate": { "title": "Max Bitrate (kbps)", "type": "integer", "default": 2000 },
+          "audio": { "title": "Enable Audio", "type": "boolean", "default": true },
+          "encoder": {
+            "title": "Hardware Encoder",
+            "type": "string",
+            "default": "software",
+            "oneOf": [
+              { "title": "Software (libx264)", "enum": ["software"] },
+              { "title": "VAAPI (Intel/AMD Linux)", "enum": ["vaapi"] },
+              { "title": "QuickSync (Intel)", "enum": ["quicksync"] },
+              { "title": "NVENC (NVIDIA)", "enum": ["nvenc"] },
+              { "title": "AMF (AMD)", "enum": ["amf"] },
+              { "title": "VideoToolbox (Apple)", "enum": ["videotoolbox"] },
+              { "title": "V4L2 (Raspberry Pi)", "enum": ["v4l2"] }
+            ]
+          },
+          "resolutionMode": {
+            "title": "Resolution Mode",
+            "type": "string",
+            "default": "adaptive",
+            "oneOf": [
+              { "title": "Adaptive (HomeKit controlled)", "enum": ["adaptive"] },
+              { "title": "Force Max Resolution", "enum": ["force-max"] },
+              { "title": "Force Custom Resolution", "enum": ["force-custom"] }
+            ]
+          },
+          "recording": { "title": "Enable HKSV Recording", "type": "boolean", "default": false },
+          "prebuffer": { "title": "Enable Prebuffer", "type": "boolean", "default": false },
+          "debug": { "title": "Debug FFmpeg Output", "type": "boolean", "default": false }
+        }
+      }
+    }
+  },
+  "layout": [
+    { "type": "fieldset", "title": "Camera Connection", "items": ["name", "host", "port", "secure", "username", "password"] },
+    { "type": "fieldset", "title": "Stream Settings", "items": ["streamType", "channel"] },
+    { "type": "fieldset", "title": "Motion Detection", "items": ["motion", "motionTimeout", "debugMotion"] },
+    { "type": "fieldset", "title": "Video", "items": ["videoConfig.encoder", "videoConfig.resolutionMode", "videoConfig.maxWidth", "videoConfig.maxHeight", "videoConfig.maxBitrate", "videoConfig.audio"] },
+    { "type": "fieldset", "title": "HomeKit Secure Video", "items": ["videoConfig.recording", "videoConfig.prebuffer"] },
+    { "type": "fieldset", "title": "Advanced", "items": ["videoProcessor", "probeOnStartup", "videoConfig.debug"] }
+  ]
+}
