@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.3] - 2026-04-01
+
+### 🔧 Fixes
+
+- Restored unscoped package name `homebridge-dahua-camera`
+
 ## [1.0.2] - 2026-04-01
 
 ### 🔧 Fixes
