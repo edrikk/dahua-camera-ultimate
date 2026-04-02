@@ -7,14 +7,14 @@ import {
   AudioRecordingCodecType,
   AudioRecordingSamplerate,
 } from 'homebridge';
-import { DahuaCameraPlatformConfig, VideoConfig } from '../configTypes';
+import { DahuaCameraUltimatePlatformConfig, VideoConfig } from '../configTypes';
 import { StreamingDelegate } from '../streaming/delegate';
 import { RecordingDelegate } from '../streaming/recordingDelegate';
 import { DEFAULT_CAMERA_CONFIG, DEFAULT_VIDEO_CONFIG } from '../settings';
 
 /**
  * Thin wrapper so StreamingDelegate/RecordingDelegate can work with a single camera config
- * We map DahuaCameraPlatformConfig into the VideoConfig shape they expect
+ * We map DahuaCameraUltimatePlatformConfig into the VideoConfig shape they expect
  */
 interface CameraAdapterConfig {
   channelId: number;
@@ -40,7 +40,7 @@ export class CameraAccessory {
   constructor(
     api: API,
     private readonly accessory: PlatformAccessory,
-    private readonly config: DahuaCameraPlatformConfig,
+    private readonly config: DahuaCameraUltimatePlatformConfig,
     videoSource: string,
     stillSource: string,
     videoProcessor: string,

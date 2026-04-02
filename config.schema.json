@@ -1,9 +1,9 @@
 {
-  "pluginAlias": "DahuaCamera",
+  "pluginAlias": "Dahua_Camera_Ultimate",
   "pluginType": "platform",
   "singular": false,
-  "headerDisplay": "Homebridge plugin for direct Dahua IP camera integration. Each instance connects to one physical camera by IP — no NVR required.",
-  "footerDisplay": "For help and documentation, visit the [GitHub repository](https://github.com/pit5bul/homebridge-dahua-camera).",
+  "headerDisplay": "Dahua Camera Ultimate — direct Dahua IP camera integration for Homebridge. Each instance connects to one physical camera by IP, no NVR required.",
+  "footerDisplay": "For help and documentation, visit the [GitHub repository](https://github.com/pit5bul/dahua-camera-ultimate).",
   "schema": {
     "type": "object",
     "required": ["host", "username", "password"],
@@ -11,7 +11,7 @@
       "name": {
         "title": "Camera Name",
         "type": "string",
-        "default": "Dahua Camera",
+        "default": "Dahua Camera Ultimate",
         "description": "Display name for this camera in HomeKit and Homebridge logs."
       },
       "host": {

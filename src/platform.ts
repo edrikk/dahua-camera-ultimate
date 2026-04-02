@@ -7,7 +7,7 @@ import {
   Service,
   Characteristic,
 } from 'homebridge';
-import { DahuaCameraPlatformConfig } from './configTypes';
+import { DahuaCameraUltimatePlatformConfig } from './configTypes';
 import { PLATFORM_NAME, PLUGIN_NAME, DEFAULT_PLATFORM_CONFIG, DEFAULT_VIDEO_CONFIG } from './settings';
 import { existsSync } from 'fs';
 import { dirname, join } from 'path';
@@ -19,13 +19,13 @@ import { resolveFfmpegPath, checkFfmpegAvailable } from './ffmpeg/path';
 import { probeStream } from './ffmpeg/probe';
 
 /**
- * DahuaCameraPlatform
+ * DahuaCameraUltimatePlatform
  *
  * Unlike the NVR plugin, each instance of this platform represents
  * a SINGLE physical Dahua IP camera configured directly by its IP address.
  * No channel discovery needed — just connect and stream.
  */
-export class DahuaCameraPlatform implements DynamicPlatformPlugin {
+export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
   public get Service(): typeof Service { return this.api.hap.Service; }
   public get Characteristic(): typeof Characteristic { return this.api.hap.Characteristic; }
   public readonly accessories: Map<string, PlatformAccessory> = new Map();
@@ -35,14 +35,14 @@ export class DahuaCameraPlatform implements DynamicPlatformPlugin {
   private events?: DahuaCameraEvents;
   private ffmpegPath = '';
   private ffprobePath = '';
-  private readonly platformConfig: DahuaCameraPlatformConfig;
+  private readonly platformConfig: DahuaCameraUltimatePlatformConfig;
 
   constructor(
     public readonly log: Logger,
     public readonly config: PlatformConfig,
     public readonly api: API,
   ) {
-    this.platformConfig = { ...config } as DahuaCameraPlatformConfig;
+    this.platformConfig = { ...config } as DahuaCameraUltimatePlatformConfig;
     this.api.on('didFinishLaunching', () => this.initialize());
     this.api.on('shutdown', () => this.shutdown());
   }

@@ -30,7 +30,7 @@ export class DahuaCameraApi {
   ) {
     const autoSecure = port === 443 ? true : secure;
     this.protocol = autoSecure ? https : http;
-    this.log.debug(`Dahua Camera API: ${autoSecure ? 'https' : 'http'}://${host}:${port}`);
+    this.log.debug(`Dahua Camera Ultimate API: ${autoSecure ? 'https' : 'http'}://${host}:${port}`);
   }
 
   async get<T>(path: string): Promise<T> {

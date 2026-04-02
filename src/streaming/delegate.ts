@@ -547,12 +547,8 @@ export class StreamingDelegate implements CameraStreamingDelegate {
       if (request.audio.codec === AudioStreamingCodecType.OPUS || request.audio.codec === AudioStreamingCodecType.AAC_ELD) {
         ffmpegArgs // Audio
           += `${(this.videoConfig.mapaudio ? ` -map ${this.videoConfig.mapaudio}` : ' -vn -sn -dn')
-          + (request.audio.codec === AudioStreamingCodecType.OPUS
-            ? ' -codec:a libopus'
-            + ' -application lowdelay'
-            : ' -codec:a libfdk_aac'
-              + ' -profile:a aac_eld')
-          } -flags +global_header`
+          } -codec:a copy`
+          + ` -flags +global_header`
           + ` -f null`
           + ` -ar ${request.audio.sample_rate}k`
           + ` -b:a ${request.audio.max_bit_rate}k`

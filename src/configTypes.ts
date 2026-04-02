@@ -8,8 +8,8 @@ export type ResolutionMode = 'adaptive' | 'force-max' | 'force-custom';
 /**
  * Platform configuration - one entry per physical camera
  */
-export interface DahuaCameraPlatformConfig extends PlatformConfig {
-  platform: 'DahuaCamera';
+export interface DahuaCameraUltimatePlatformConfig extends PlatformConfig {
+  platform: 'Dahua_Camera_Ultimate';
 
   // Camera Connection (direct IP)
   host: string;

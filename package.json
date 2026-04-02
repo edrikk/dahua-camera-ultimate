@@ -1,7 +1,7 @@
 {
-  "name": "homebridge-dahua-camera",
-  "version": "1.0.3",
-  "description": "Homebridge plugin for direct Dahua IP camera integration with motion detection and FFmpeg streaming",
+  "name": "dahua-camera-ultimate",
+  "version": "1.0.0",
+  "description": "Dahua Camera Ultimate - Homebridge plugin for direct Dahua IP camera integration with motion detection and FFmpeg streaming",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -24,10 +24,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/pit5bul/homebridge-dahua-camera.git"
+    "url": "git+https://github.com/pit5bul/dahua-camera-ultimate.git"
   },
   "bugs": {
-    "url": "https://github.com/pit5bul/homebridge-dahua-camera/issues"
+    "url": "https://github.com/pit5bul/dahua-camera-ultimate/issues"
   },
   "engines": {
     "node": "^18.17.0 || ^20.9.0 || ^22 || ^24",
@@ -50,5 +50,5 @@
     "rimraf": "^5.0.0",
     "typescript": "^5.3.0"
   },
-  "homepage": "https://github.com/pit5bul/homebridge-dahua-camera#readme"
+  "homepage": "https://github.com/pit5bul/dahua-camera-ultimate#readme"
 }

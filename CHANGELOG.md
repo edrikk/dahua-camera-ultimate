@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### 🔧 Fixes
 
-- Restored unscoped package name `homebridge-dahua-camera`
+- Restored unscoped package name `dahua-camera-ultimate`
 
 ## [1.0.2] - 2026-04-01
 
@@ -24,7 +24,7 @@ All notable changes to this project will be documented in this file.
 
 ### 🎉 Initial Release
 
-First release of `homebridge-dahua-camera` — a direct Dahua IP camera plugin (not NVR-based).
+First release of `dahua-camera-ultimate` — a direct Dahua IP camera plugin (not NVR-based).
 
 **Key features:**
 - Direct connection to individual Dahua IP cameras via CGI HTTP API

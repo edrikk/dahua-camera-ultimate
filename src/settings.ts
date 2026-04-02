@@ -1,5 +1,5 @@
-export const PLATFORM_NAME = 'DahuaCamera';
-export const PLUGIN_NAME = 'homebridge-dahua-camera';
+export const PLATFORM_NAME = 'Dahua_Camera_Ultimate';
+export const PLUGIN_NAME = 'dahua-camera-ultimate';
 
 export const HOMEKIT_MAX_WIDTH = 1920;
 export const HOMEKIT_MAX_HEIGHT = 1080;
