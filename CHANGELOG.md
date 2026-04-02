@@ -14,11 +14,23 @@ All notable changes to this project will be documented in this file.
 
 - Fixed README links to point to scoped package name
 
+## [1.0.2] - 2026-04-02
+
+### 🔧 Changes
+
+- Renamed package to `homebridge-dahua-camera-ultimate` for Homebridge UI discovery
+
 ## [1.0.1] - 2026-04-01
 
 ### 🔧 Fixes
 
 - Minor internal fixes and improvements
+
+## [1.0.2] - 2026-04-02
+
+### 🔧 Changes
+
+- Renamed package to `homebridge-dahua-camera-ultimate` for Homebridge UI discovery
 
 ## [1.0.1] - 2026-04-02
 

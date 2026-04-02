@@ -1,6 +1,8 @@
 # Dahua Camera Ultimate
 
-[![npm version](https://badge.fury.io/js/dahua-camera-ultimate.svg)](https://www.npmjs.com/package/dahua-camera-ultimate)
+> homebridge-dahua-camera-ultimate
+
+[![npm version](https://badge.fury.io/js/homebridge-dahua-camera-ultimate.svg)](https://www.npmjs.com/package/homebridge-dahua-camera-ultimate)
 
 Homebridge plugin for **direct Dahua IP camera** integration — connects to individual cameras by IP, not via an NVR.
 
@@ -18,10 +20,10 @@ Homebridge plugin for **direct Dahua IP camera** integration — connects to ind
 ## Installation
 
 ```
-npm install -g dahua-camera-ultimate@latest
+npm install -g homebridge-dahua-camera-ultimate
 ```
 
-Or install via Homebridge Config UI X by searching for `dahua-camera-ultimate`.
+Or install via Homebridge Config UI X by searching for `homebridge-dahua-camera-ultimate`.
 
 ## Configuration
 
