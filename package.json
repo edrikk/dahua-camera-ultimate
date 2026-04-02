@@ -1,6 +1,6 @@
 {
   "name": "dahua-camera-ultimate",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Dahua Camera Ultimate - Homebridge plugin for direct Dahua IP camera integration with motion detection and FFmpeg streaming",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

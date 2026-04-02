@@ -18,7 +18,7 @@ Homebridge plugin for **direct Dahua IP camera** integration — connects to ind
 ## Installation
 
 ```
-npm install -g dahua-camera-ultimate
+npm install -g dahua-camera-ultimate@latest
 ```
 
 Or install via Homebridge Config UI X by searching for `dahua-camera-ultimate`.
