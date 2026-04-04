@@ -3,6 +3,7 @@
 > homebridge-dahua-camera-ultimate
 
 [![npm version](https://badge.fury.io/js/homebridge-dahua-camera-ultimate.svg)](https://www.npmjs.com/package/homebridge-dahua-camera-ultimate)
+[![Buy Me a Coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-donate-yellow?style=flat&logo=buy-me-a-coffee)](https://buymeacoffee.com/pit5bul)
 [![verified-by-homebridge](https://img.shields.io/badge/homebridge-verified-blueviolet?color=%23491F59&style=flat&logoColor=%23FFFFFF&logo=homebridge)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
 
 Homebridge plugin for **direct Dahua IP camera** integration — connects to individual cameras by IP address. No NVR required.

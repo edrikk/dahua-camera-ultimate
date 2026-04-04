@@ -1,6 +1,6 @@
 {
   "name": "homebridge-dahua-camera-ultimate",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Dahua Camera Ultimate - Homebridge plugin for direct Dahua IP camera integration with motion detection and FFmpeg streaming",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -50,5 +50,9 @@
     "rimraf": "^5.0.0",
     "typescript": "^5.3.0"
   },
-  "homepage": "https://github.com/pit5bul/dahua-camera-ultimate#readme"
+  "homepage": "https://github.com/pit5bul/dahua-camera-ultimate#readme",
+  "funding": {
+    "type": "buymeacoffee",
+    "url": "https://buymeacoffee.com/pit5bul"
+  }
 }
