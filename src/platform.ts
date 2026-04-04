@@ -8,7 +8,7 @@ import {
   Characteristic,
 } from 'homebridge';
 import { DahuaCameraUltimatePlatformConfig } from './configTypes';
-import { PLATFORM_NAME, PLUGIN_NAME, DEFAULT_PLATFORM_CONFIG, DEFAULT_VIDEO_CONFIG } from './settings';
+import { PLATFORM_NAME, PLUGIN_NAME, DEFAULT_PLATFORM_CONFIG, DEFAULT_VIDEO_CONFIG, QUALITY_PRESETS, DEFAULT_QUALITY_PRESET } from './settings';
 import { existsSync } from 'fs';
 import { dirname, join } from 'path';
 import { DahuaCameraApi } from './dahua/api';
@@ -21,9 +21,8 @@ import { probeStream } from './ffmpeg/probe';
 /**
  * DahuaCameraUltimatePlatform
  *
- * Unlike the NVR plugin, each instance of this platform represents
- * a SINGLE physical Dahua IP camera configured directly by its IP address.
- * No channel discovery needed — just connect and stream.
+ * Each instance represents a SINGLE physical Dahua IP camera connected directly by IP.
+ * No NVR — no channel discovery — just connect and stream.
  */
 export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
   public get Service(): typeof Service { return this.api.hap.Service; }
@@ -65,7 +64,6 @@ export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
     this.ffprobePath = existsSync(ffprobeCandidate) ? ffprobeCandidate : 'ffprobe';
 
     this.log.info(`Using FFmpeg: ${this.ffmpegPath}`);
-
     const ffmpegCheck = await checkFfmpegAvailable(this.ffmpegPath);
     if (!ffmpegCheck.available) {
       this.log.error(`FFmpeg not available: ${ffmpegCheck.error}`);
@@ -75,7 +73,7 @@ export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
 
     // Connect to camera
     const port = this.platformConfig.port || DEFAULT_PLATFORM_CONFIG.port;
-    const secure = this.platformConfig.secure || DEFAULT_PLATFORM_CONFIG.secure;
+    const secure = this.platformConfig.port === 443 || (this.platformConfig.secure ?? DEFAULT_PLATFORM_CONFIG.secure);
     this.log.info(`Connecting to camera at ${secure ? 'https' : 'http'}://${this.platformConfig.host}:${port}`);
 
     this.apiClient = new DahuaCameraApi(
@@ -87,7 +85,7 @@ export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
       this.log,
     );
 
-    // Fetch camera info and update config if not manually set
+    // Fetch camera info
     try {
       const info = await this.apiClient.getDeviceInfo();
       if (info.model && !this.platformConfig.model) this.platformConfig.model = info.model;
@@ -99,17 +97,24 @@ export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
       this.log.warn(`Could not fetch camera info: ${err}`);
     }
 
-    // Build stream URLs
-    const channel = this.platformConfig.channel || 1;
+    // Resolve quality preset into maxWidth/maxHeight/maxBitrate
+    const vc = this.platformConfig.videoConfig || {};
+    if (vc.qualityPreset && !vc.maxWidth) {
+      const preset = QUALITY_PRESETS[vc.qualityPreset] || QUALITY_PRESETS[DEFAULT_QUALITY_PRESET];
+      vc.maxWidth = preset.maxWidth;
+      vc.maxHeight = preset.maxHeight;
+      vc.maxBitrate = preset.maxBitrate;
+    }
+
+    // Build stream URLs — always channel 1 for direct cameras
     const streamType = this.platformConfig.streamType || 'mainstream';
     const streamBuilder = new DahuaCameraStream(
       this.platformConfig.host, port, secure,
       this.platformConfig.username, this.platformConfig.password,
-      channel,
     );
 
-    const videoSource = this.platformConfig.videoConfig?.source || streamBuilder.buildFfmpegSource(streamType);
-    const stillSource = this.platformConfig.videoConfig?.stillImageSource || streamBuilder.buildFfmpegStillSource();
+    const videoSource = streamBuilder.buildFfmpegSource(streamType);
+    const stillSource = streamBuilder.buildFfmpegStillSource();
 
     this.log.info(`RTSP source: ${videoSource.replace(/:[^:@]+@/, ':***@')}`);
 
@@ -134,10 +139,7 @@ export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
       }
     }
 
-    // Create/restore the single camera accessory
     await this.createAccessory(videoSource, stillSource);
-
-    // Start motion events
     this.startMotionListener();
   }
 
@@ -157,7 +159,6 @@ export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
 
     accessory!.context.cameraConfig = this.platformConfig;
 
-    // Merge video config with defaults
     this.platformConfig.videoConfig = {
       ...DEFAULT_VIDEO_CONFIG,
       ...(this.platformConfig.videoConfig || {}),
@@ -196,7 +197,7 @@ export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
   }
 
   private shutdown(): void {
-    this.log.info('Shutting down Dahua camera platform...');
+    this.log.info('Shutting down Dahua Camera Ultimate...');
     if (this.events) this.events.stop();
     if (this.cameraAccessory) this.cameraAccessory.shutdown();
   }

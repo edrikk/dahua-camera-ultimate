@@ -12,22 +12,6 @@ import { StreamingDelegate } from '../streaming/delegate';
 import { RecordingDelegate } from '../streaming/recordingDelegate';
 import { DEFAULT_CAMERA_CONFIG, DEFAULT_VIDEO_CONFIG } from '../settings';
 
-/**
- * Thin wrapper so StreamingDelegate/RecordingDelegate can work with a single camera config
- * We map DahuaCameraUltimatePlatformConfig into the VideoConfig shape they expect
- */
-interface CameraAdapterConfig {
-  channelId: number;
-  name: string;
-  manufacturer?: string;
-  model?: string;
-  serialNumber?: string;
-  firmwareRevision?: string;
-  motion?: boolean;
-  motionTimeout?: number;
-  videoConfig: VideoConfig & { source: string; stillImageSource: string };
-}
-
 export class CameraAccessory {
   private readonly hap: HAP;
   private readonly motionService?: Service;
@@ -35,7 +19,6 @@ export class CameraAccessory {
   private readonly recordingDelegate?: RecordingDelegate;
   private motionDetected = false;
   private motionTimeout?: NodeJS.Timeout;
-  private readonly adapterConfig: CameraAdapterConfig;
 
   constructor(
     api: API,
@@ -55,18 +38,6 @@ export class CameraAccessory {
       stillImageSource: stillSource,
     };
 
-    this.adapterConfig = {
-      channelId: config.channel || 1,
-      name: config.name || config.host,
-      manufacturer: config.manufacturer,
-      model: config.model,
-      serialNumber: config.serialNumber,
-      firmwareRevision: config.firmwareRevision,
-      motion: config.motion,
-      motionTimeout: config.motionTimeout,
-      videoConfig,
-    };
-
     const accessoryInfo = accessory.getService(this.hap.Service.AccessoryInformation);
     if (accessoryInfo) {
       accessoryInfo
@@ -78,11 +49,22 @@ export class CameraAccessory {
       }
     }
 
-    this.streamingDelegate = new StreamingDelegate(this.hap, this.adapterConfig as any, videoProcessor, log);
+    const cameraConfig = {
+      name: config.name || config.host,
+      manufacturer: config.manufacturer,
+      model: config.model,
+      serialNumber: config.serialNumber,
+      firmwareRevision: config.firmwareRevision,
+      motion: config.motion,
+      motionTimeout: config.motionTimeout,
+      videoConfig,
+    };
+
+    this.streamingDelegate = new StreamingDelegate(this.hap, cameraConfig as any, videoProcessor, log);
 
     if (videoConfig.recording) {
-      this.log.info(`[HKSV] Recording enabled for ${this.adapterConfig.name}`);
-      this.recordingDelegate = new RecordingDelegate(log, this.adapterConfig.name, videoConfig, api, this.hap, videoProcessor);
+      this.log.info(`[HKSV] Recording enabled for ${cameraConfig.name}`);
+      this.recordingDelegate = new RecordingDelegate(log, cameraConfig.name, videoConfig, api, this.hap, videoProcessor);
     }
 
     const cameraControllerOptions = {
@@ -134,7 +116,7 @@ export class CameraAccessory {
 
     if (config.motion !== false) {
       this.motionService = accessory.getService(this.hap.Service.MotionSensor) ||
-        accessory.addService(this.hap.Service.MotionSensor, `${this.adapterConfig.name} Motion`);
+        accessory.addService(this.hap.Service.MotionSensor, `${cameraConfig.name} Motion`);
       this.motionService.getCharacteristic(this.hap.Characteristic.MotionDetected).onGet(() => this.motionDetected);
     } else {
       const existing = accessory.getService(this.hap.Service.MotionSensor);

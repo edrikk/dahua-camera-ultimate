@@ -1,22 +1,23 @@
 import { StreamType } from '../configTypes';
 
 /**
- * Build RTSP and snapshot URLs for a Dahua IP camera
- * Dahua cameras use channel=1 for a single camera (not NVR multi-channel)
+ * Build RTSP and snapshot URLs for a direct Dahua IP camera.
+ * Channel is always 1 — direct single cameras are not multi-channel (NVR only).
  */
 export class DahuaCameraStream {
+  private readonly channel = 1;
+
   constructor(
     private readonly host: string,
     private readonly port: number,
     private readonly secure: boolean,
     private readonly username: string,
     private readonly password: string,
-    private readonly channel: number = 1,
   ) {}
 
   /**
    * Build RTSP URL
-   * Dahua format: rtsp://user:pass@host:554/cam/realmonitor?channel=N&subtype=0
+   * Dahua format: rtsp://user:pass@host:554/cam/realmonitor?channel=1&subtype=N
    * subtype: 0=mainstream, 1=substream, 2=thirdstream
    */
   buildRtspUrl(streamType: StreamType = 'mainstream'): string {
@@ -28,7 +29,7 @@ export class DahuaCameraStream {
 
   /**
    * Build snapshot URL
-   * Dahua format: http://host/cgi-bin/snapshot.cgi?channel=N
+   * Dahua format: http://host/cgi-bin/snapshot.cgi?channel=1
    */
   buildSnapshotUrl(): string {
     const protocol = (this.port === 443 || this.secure) ? 'https' : 'http';
