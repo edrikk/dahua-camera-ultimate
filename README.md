@@ -1,3 +1,5 @@
+# Code is not maintained - this has been created just to assist a few users that have no NVR but there are no plans on adding features or other improvements to it - use as is or you can add to it if you want, i will merge your changes if needed.
+
 # Dahua Camera Ultimate
 
 > homebridge-dahua-camera-ultimate
