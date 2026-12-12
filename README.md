@@ -81,12 +81,11 @@ Add one platform entry per camera in your Homebridge `config.json`:
 
 ## Audio
 
-By default the plugin uses **audio copy (passthrough)** — Dahua cameras output G.711 (ulaw/alaw) or AAC which HomeKit supports natively, so no transcoding is needed. This gives the best audio quality with the lowest CPU overhead.
+HomeKit live view only plays AAC-ELD or Opus audio. Dahua cameras send G.711 or AAC-LC, so the audio is transcoded to Opus. Opus works with the bundled FFmpeg and with most distribution builds. AAC-ELD would need `libfdk_aac`, which distribution builds usually leave out.
 
-If you experience choppy or silent audio, disable `copyAudio` to transcode to AAC-ELD instead.
+`copyAudio` sends the camera audio without transcoding.
 
 ## Hardware Acceleration
-
 Hardware encoders reduce CPU usage by 70–90%. To use them:
 
 1. Set `encoder` to your hardware type (`vaapi`, `nvenc`, `quicksync`, `amf`, `videotoolbox`, `v4l2`)
