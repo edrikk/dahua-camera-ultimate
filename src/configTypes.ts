@@ -74,7 +74,12 @@ export interface VideoConfig {
   prebuffer?: boolean;
   prebufferLength?: number;
 
+
   // Advanced / Debug
+  // The settings form saves these three under videoConfig; older configs have them at the top level
+  videoProcessor?: string;
+  probeOnStartup?: boolean;
+  debugMotion?: boolean;
   source?: string;
   stillImageSource?: string;
   maxStreams?: number;
