@@ -102,8 +102,8 @@
           "copyAudio": {
             "title": "Copy Audio (no transcoding)",
             "type": "boolean",
-            "default": true,
-            "description": "Pass camera audio directly to HomeKit without re-encoding. Recommended — Dahua cameras output G.711/AAC which HomeKit supports natively. Disable only if audio is choppy or silent."
+            "default": false,
+            "description": "HomeKit live view only plays AAC-ELD or Opus, and Dahua cameras send G.711 or AAC-LC, so copied audio is silent. When off, audio is transcoded to Opus."
           },
           "vflip": {
             "title": "Flip Vertically",
