@@ -51,6 +51,7 @@ export interface VideoConfig {
   maxWidth?: number;
   maxHeight?: number;
   maxBitrate?: number;
+  minBitrate?: number;
 
   resolutionMode?: ResolutionMode;
   customWidth?: number;
