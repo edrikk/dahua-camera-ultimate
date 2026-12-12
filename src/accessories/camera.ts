@@ -84,7 +84,12 @@ export class CameraAccessory {
         },
         audio: videoConfig.audio ? {
           twoWayAudio: false,
-          codecs: [{ type: this.hap.AudioStreamingCodecType.AAC_ELD, samplerate: this.hap.AudioStreamingSamplerate.KHZ_16 }],
+          // Opus only: AAC-ELD needs libfdk_aac, which most distro FFmpeg builds lack. libopus is in the
+          // bundled ffmpeg-for-homebridge and in distro builds.
+          codecs: [
+            { type: this.hap.AudioStreamingCodecType.OPUS, samplerate: this.hap.AudioStreamingSamplerate.KHZ_24 },
+            { type: this.hap.AudioStreamingCodecType.OPUS, samplerate: this.hap.AudioStreamingSamplerate.KHZ_16 },
+          ],
         } : undefined,
       },
       recording: !this.recordingDelegate ? undefined : {
