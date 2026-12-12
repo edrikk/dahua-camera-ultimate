@@ -3,6 +3,7 @@ import { createServer, Server, Socket } from 'net';
 import EventEmitter from 'events';
 import { Logger } from 'homebridge';
 import { listenServer, parseFragmentedMP4, MP4Atom } from './hksvHelpers';
+import { redactArgs } from '../ffmpeg/redact';
 
 export interface Mp4Session {
   server: Server;
@@ -112,9 +113,9 @@ export class PreBuffer {
     args.push(...this.ffmpegInput.split(' '));
     args.push(...ffmpegOutput);
 
-    this.log.info(`[HKSV] Prebuffer command: ${this.ffmpegPath} ${args.join(' ')}`, this.cameraName);
+    this.log.info(`[HKSV] Prebuffer command: ${this.ffmpegPath} ${redactArgs(args.join(' '))}`, this.cameraName);
 
-    const cp = spawn(this.ffmpegPath, args, { 
+    const cp = spawn(this.ffmpegPath, args, {
       env: process.env,
       stdio: 'ignore'
     });
