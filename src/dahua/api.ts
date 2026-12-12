@@ -71,6 +71,10 @@ export class DahuaCameraApi {
   /**
    * Open a persistent connection for event stream
    * Used for motion detection events
+   *
+   * The camera sends a heartbeat every few seconds (heartbeat= in the attach URL). If nothing
+   * arrives for STALL_MS the connection is treated as dead and reopened. Without this a camera
+   * reboot or network drop leaves a half-open socket and motion events stop until restart.
    */
   openEventStream(
     path: string,
@@ -78,21 +82,59 @@ export class DahuaCameraApi {
     onError: (err: Error) => void,
     onClose: () => void,
   ): { close: () => void } {
+    const STALL_MS = 20000;
+    const RETRY_MS = 5000;
     let request: http.ClientRequest | null = null;
     let response: IncomingMessage | null = null;
     let closed = false;
+    let retry: NodeJS.Timeout | null = null;
+    let watchdog: NodeJS.Timeout | null = null;
+    // Bumped on every (re)connect so events from an old connection are ignored
+    let gen = 0;
+
+    const teardown = () => {
+      if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+      const req = request;
+      const res = response;
+      request = null;
+      response = null;
+      res?.destroy();
+      req?.destroy();
+    };
+
+    const reconnect = (why: string) => {
+      if (closed || retry) return;
+      gen++;
+      teardown();
+      this.log.debug(`Event stream ${why}, reconnecting in ${RETRY_MS / 1000}s`);
+      retry = setTimeout(() => { retry = null; connect(); }, RETRY_MS);
+    };
+
+    const arm = (my: number) => {
+      if (watchdog) clearTimeout(watchdog);
+      watchdog = setTimeout(() => {
+        if (closed || my !== gen) return;
+        onError(new Error(`no data for ${STALL_MS / 1000}s`));
+        reconnect('stalled');
+      }, STALL_MS);
+    };
 
     const connect = async () => {
       if (closed) return;
+      const my = ++gen;
+      arm(my);
       try {
         const result = await this.requestRaw('GET', path, true);
+        if (closed || my !== gen) { result.response.destroy(); result.request.destroy(); return; }
         request = result.request;
         response = result.response;
-        response.on('data', (chunk: Buffer) => { if (!closed) onData(chunk.toString()); });
-        response.on('end', () => { if (!closed) { this.log.debug('Event stream ended, reconnecting...'); setTimeout(connect, 5000); } });
-        response.on('error', (err) => { if (!closed) { onError(err); setTimeout(connect, 5000); } });
+        response.socket?.setKeepAlive(true, 10000);
+        response.on('data', (chunk: Buffer) => { if (closed || my !== gen) return; arm(my); onData(chunk.toString()); });
+        response.on('end', () => { if (my === gen) reconnect('ended'); });
+        response.on('close', () => { if (my === gen) reconnect('closed'); });
+        response.on('error', (err) => { if (!closed && my === gen) { onError(err); reconnect('error'); } });
       } catch (err) {
-        if (!closed) { onError(err as Error); setTimeout(connect, 5000); }
+        if (!closed && my === gen) { onError(err as Error); reconnect('failed'); }
       }
     };
 
@@ -101,8 +143,9 @@ export class DahuaCameraApi {
     return {
       close: () => {
         closed = true;
-        request?.destroy();
-        response?.destroy();
+        gen++;
+        if (retry) { clearTimeout(retry); retry = null; }
+        teardown();
         onClose();
       },
     };
