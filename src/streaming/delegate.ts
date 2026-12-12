@@ -175,7 +175,10 @@ export class StreamingDelegate implements CameraStreamingDelegate {
       callback(undefined, snapshot);
     });
 
-    setTimeout(() => { if (!ffmpeg.killed) { ffmpeg.kill('SIGKILL'); this.log.warn('Snapshot timeout', this.cameraConfig.name); } }, 10000);
+    setTimeout(() => {
+      // killed only means a signal was sent, so check whether ffmpeg is actually still running
+      if (ffmpeg.exitCode === null && ffmpeg.signalCode === null) { ffmpeg.kill('SIGKILL'); this.log.warn('Snapshot timeout', this.cameraConfig.name); }
+    }, 10000);
   }
 
   async prepareStream(request: PrepareStreamRequest, callback: PrepareStreamCallback): Promise<void> {
