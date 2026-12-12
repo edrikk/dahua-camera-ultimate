@@ -234,6 +234,8 @@ export class StreamingDelegate implements CameraStreamingDelegate {
 
     const resolution = this.determineResolution(request.video, false);
     let bitrate = request.video.max_bit_rate;
+    // HomeKit usually opens a stream at ~300 kbps and RECONFIGURE is not handled, so allow a floor
+    if (this.videoConfig.minBitrate && bitrate < this.videoConfig.minBitrate) bitrate = this.videoConfig.minBitrate;
     if (this.videoConfig.maxBitrate && bitrate > this.videoConfig.maxBitrate) bitrate = this.videoConfig.maxBitrate;
 
     this.log.info(`Starting stream: ${resolution.width}x${resolution.height} ${bitrate}kbps`, this.cameraConfig.name);
