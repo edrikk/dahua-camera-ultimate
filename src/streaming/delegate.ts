@@ -20,6 +20,7 @@ import {
   HOMEKIT_MAX_HEIGHT,
 } from '../settings';
 import { pickPort } from 'pick-port';
+import { redactArgs } from '../ffmpeg/redact';
 
 interface CameraConfig {
   name: string;
@@ -152,7 +153,7 @@ export class StreamingDelegate implements CameraStreamingDelegate {
     if (resolution.videoFilter) ffmpegArgs.push('-vf', resolution.videoFilter);
     ffmpegArgs.push('-f', 'image2', '-');
 
-    this.log.info(`Snapshot command: ${this.videoProcessor} ${ffmpegArgs.join(' ')}`, this.cameraConfig.name);
+    this.log.info(`Snapshot command: ${this.videoProcessor} ${redactArgs(ffmpegArgs.join(' '))}`, this.cameraConfig.name);
     const ffmpeg = spawn(this.videoProcessor, ffmpegArgs, { env: process.env });
     const chunks: Buffer[] = [];
     let hasError = false;
@@ -250,7 +251,7 @@ export class StreamingDelegate implements CameraStreamingDelegate {
     if (!source) { callback(new Error('No source configured')); return; }
 
     const ffmpegArgs = this.buildFfmpegArgs(source, sessionInfo, resolution, bitrate, vcodec, encoder, request);
-    this.log.info(`FFmpeg command: ${this.videoProcessor} ${ffmpegArgs}`, this.cameraConfig.name);
+    this.log.info(`FFmpeg command: ${this.videoProcessor} ${redactArgs(ffmpegArgs)}`, this.cameraConfig.name);
 
     if (this.videoConfig.audio) {
       const copyAudio = this.videoConfig.copyAudio !== false;
