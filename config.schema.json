@@ -75,6 +75,13 @@
             ],
             "description": "Video quality preset. HomeKit maximum is 1080p."
           },
+          "minBitrate": {
+            "title": "Minimum Live Bitrate (kbps)",
+            "type": "integer",
+            "minimum": 0,
+            "placeholder": "0",
+            "description": "HomeKit usually requests a low bitrate (around 300 kbps) when a live stream starts, which looks blurry. Set a floor here, for example 1500. The Video Quality limit still applies. Leave empty to use what HomeKit asks for."
+          },
           "resolutionMode": {
             "title": "Resolution Mode",
             "type": "string",
@@ -224,6 +231,7 @@
       "expanded": false,
       "items": [
         "videoConfig.qualityPreset",
+        "videoConfig.minBitrate",
         "videoConfig.resolutionMode",
         "videoConfig.vflip",
         "videoConfig.hflip"
