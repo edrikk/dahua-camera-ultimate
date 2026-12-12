@@ -361,7 +361,7 @@ export class StreamingDelegate implements CameraStreamingDelegate {
       }
     }
 
-    ffmpegArgs += ` -loglevel level${this.videoConfig.debug ? '+verbose' : ''} -progress pipe:1`;
+    ffmpegArgs += ` -loglevel level${this.videoConfig.debug ? '+verbose' : ''}`;
 
     return ffmpegArgs;
   }
