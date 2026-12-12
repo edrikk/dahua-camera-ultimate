@@ -257,7 +257,7 @@ export class StreamingDelegate implements CameraStreamingDelegate {
 
     if (this.videoConfig.audio) {
       const copyAudio = this.videoConfig.copyAudio !== false;
-      this.log.info(`Audio: ${copyAudio ? 'copy (passthrough)' : 'transcode AAC-ELD'}`, this.cameraConfig.name);
+      this.log.info(`Audio: ${copyAudio ? 'copy (passthrough)' : 'transcode'}`, this.cameraConfig.name);
     }
 
     const args = ffmpegArgs.split(/\s+/).filter(a => a.length > 0);
@@ -353,7 +353,7 @@ export class StreamingDelegate implements CameraStreamingDelegate {
           // Transcode to AAC-ELD
           ffmpegArgs += ` -vn -sn -dn` +
             (request.audio.codec === AudioStreamingCodecType.OPUS
-              ? ' -codec:a libopus -application lowdelay'
+              ? ` -codec:a libopus -application lowdelay -frame_duration ${request.audio.packet_time}`
               : ' -codec:a libfdk_aac -profile:a aac_eld') +
             ' -flags +global_header -f null';
         }
