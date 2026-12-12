@@ -57,11 +57,11 @@ export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
       return;
     }
 
-
     // Resolve FFmpeg
     this.ffmpegPath = resolveFfmpegPath(this.platformConfig.videoProcessor || this.platformConfig.videoConfig?.videoProcessor);
     const ffmpegDir = dirname(this.ffmpegPath);
     const ffprobeCandidate = join(ffmpegDir, 'ffprobe');
+    this.ffprobePath = existsSync(ffprobeCandidate) ? ffprobeCandidate : 'ffprobe';
 
     this.log.info(`Using FFmpeg: ${this.ffmpegPath}`);
     const ffmpegCheck = await checkFfmpegAvailable(this.ffmpegPath);
