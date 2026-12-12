@@ -63,7 +63,7 @@ export interface VideoConfig {
 
   // Audio
   audio?: boolean;
-  copyAudio?: boolean;  // true = -codec:a copy, false = transcode to AAC-ELD
+  copyAudio?: boolean;  // true = -codec:a copy (HomeKit cannot play it), false = transcode to Opus
 
   // Flipping
   vflip?: boolean;
