@@ -184,9 +184,9 @@ export class StreamingDelegate implements CameraStreamingDelegate {
 
   async prepareStream(request: PrepareStreamRequest, callback: PrepareStreamCallback): Promise<void> {
     const ipv6 = request.addressVersion === 'ipv6';
-    const videoPort = await pickPort({ type: 'udp', ip: ipv6 ? '::' : '0.0.0.0', reserveTimeout: 15 });
+    // The return ports are both what HomeKit is told to send RTCP to and what FFmpeg binds for RTCP
+    // (localrtcpport below), so the two always match
     const videoReturnPort = await pickPort({ type: 'udp', ip: ipv6 ? '::' : '0.0.0.0', reserveTimeout: 15 });
-    const audioPort = await pickPort({ type: 'udp', ip: ipv6 ? '::' : '0.0.0.0', reserveTimeout: 15 });
     const audioReturnPort = await pickPort({ type: 'udp', ip: ipv6 ? '::' : '0.0.0.0', reserveTimeout: 15 });
 
     const sessionInfo: SessionInfo = {
@@ -205,8 +205,8 @@ export class StreamingDelegate implements CameraStreamingDelegate {
 
     this.log.info(`Stream prepared: ${request.targetAddress}:${request.video.port}`, this.cameraConfig.name);
     callback(undefined, {
-      video: { port: videoPort, ssrc: sessionInfo.videoSSRC, srtp_key: request.video.srtp_key, srtp_salt: request.video.srtp_salt },
-      audio: { port: audioPort, ssrc: sessionInfo.audioSSRC, srtp_key: request.audio.srtp_key, srtp_salt: request.audio.srtp_salt },
+      video: { port: videoReturnPort, ssrc: sessionInfo.videoSSRC, srtp_key: request.video.srtp_key, srtp_salt: request.video.srtp_salt },
+      audio: { port: audioReturnPort, ssrc: sessionInfo.audioSSRC, srtp_key: request.audio.srtp_key, srtp_salt: request.audio.srtp_salt },
     });
   }
 
@@ -343,7 +343,7 @@ export class StreamingDelegate implements CameraStreamingDelegate {
     ffmpegArgs += ` -ssrc ${sessionInfo.videoSSRC} -f rtp` +
       ` -srtp_out_suite AES_CM_128_HMAC_SHA1_80` +
       ` -srtp_out_params ${sessionInfo.videoSRTP.toString('base64')}` +
-      ` srtp://${sessionInfo.address}:${sessionInfo.videoPort}?rtcpport=${sessionInfo.videoPort}&pkt_size=${mtu}`;
+      ` srtp://${sessionInfo.address}:${sessionInfo.videoPort}?rtcpport=${sessionInfo.videoPort}&localrtcpport=${sessionInfo.videoReturnPort}&pkt_size=${mtu}`;
 
     // Audio
     if (this.videoConfig.audio && 'audio' in request) {
@@ -366,7 +366,7 @@ export class StreamingDelegate implements CameraStreamingDelegate {
         ffmpegArgs += ` -ssrc ${sessionInfo.audioSSRC} -f rtp` +
           ` -srtp_out_suite AES_CM_128_HMAC_SHA1_80` +
           ` -srtp_out_params ${sessionInfo.audioSRTP.toString('base64')}` +
-          ` srtp://${sessionInfo.address}:${sessionInfo.audioPort}?rtcpport=${sessionInfo.audioPort}&pkt_size=188`;
+          ` srtp://${sessionInfo.address}:${sessionInfo.audioPort}?rtcpport=${sessionInfo.audioPort}&localrtcpport=${sessionInfo.audioReturnPort}&pkt_size=188`;
       }
     }
 
