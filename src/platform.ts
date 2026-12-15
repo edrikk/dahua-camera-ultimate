@@ -58,7 +58,7 @@ export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
     }
 
     // Resolve FFmpeg
-    this.ffmpegPath = resolveFfmpegPath(this.platformConfig.videoProcessor);
+    this.ffmpegPath = resolveFfmpegPath(this.platformConfig.videoProcessor || this.platformConfig.videoConfig?.videoProcessor);
     const ffmpegDir = dirname(this.ffmpegPath);
     const ffprobeCandidate = join(ffmpegDir, 'ffprobe');
     this.ffprobePath = existsSync(ffprobeCandidate) ? ffprobeCandidate : 'ffprobe';
@@ -119,7 +119,7 @@ export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
     this.log.info(`RTSP source: ${videoSource.replace(/:[^:@]+@/, ':***@')}`);
 
     // Optional probe
-    if (this.platformConfig.probeOnStartup) {
+    if (this.platformConfig.probeOnStartup ?? vc.probeOnStartup) {
       const urlMatch = videoSource.match(/(rtsp:\/\/[^\s]+)/);
       if (urlMatch) {
         this.log.info('Probing camera stream...');
@@ -186,7 +186,7 @@ export class DahuaCameraUltimatePlatform implements DynamicPlatformPlugin {
     this.events = new DahuaCameraEvents(
       this.apiClient,
       this.log,
-      this.platformConfig.debugMotion || false,
+      this.platformConfig.debugMotion ?? this.platformConfig.videoConfig?.debugMotion ?? false,
     );
 
     this.events.onMotion((_eventType, active) => {

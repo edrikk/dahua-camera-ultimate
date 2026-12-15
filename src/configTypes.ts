@@ -51,6 +51,7 @@ export interface VideoConfig {
   maxWidth?: number;
   maxHeight?: number;
   maxBitrate?: number;
+  minBitrate?: number;
 
   resolutionMode?: ResolutionMode;
   customWidth?: number;
@@ -62,7 +63,7 @@ export interface VideoConfig {
 
   // Audio
   audio?: boolean;
-  copyAudio?: boolean;  // true = -codec:a copy, false = transcode to AAC-ELD
+  copyAudio?: boolean;  // true = -codec:a copy (HomeKit cannot play it), false = transcode to Opus
 
   // Flipping
   vflip?: boolean;
@@ -73,7 +74,12 @@ export interface VideoConfig {
   prebuffer?: boolean;
   prebufferLength?: number;
 
+
   // Advanced / Debug
+  // The settings form saves these three under videoConfig; older configs have them at the top level
+  videoProcessor?: string;
+  probeOnStartup?: boolean;
+  debugMotion?: boolean;
   source?: string;
   stillImageSource?: string;
   maxStreams?: number;

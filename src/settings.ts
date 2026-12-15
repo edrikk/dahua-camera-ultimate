@@ -21,7 +21,7 @@ export const DEFAULT_VIDEO_CONFIG = {
   maxBitrate: 2000,
   encoder: 'software' as const,
   audio: true,
-  copyAudio: true,
+  copyAudio: false,
   packetSize: 1316,
   debug: false,
   vflip: false,

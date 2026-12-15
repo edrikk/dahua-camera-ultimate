@@ -20,6 +20,7 @@ import {
   HOMEKIT_MAX_HEIGHT,
 } from '../settings';
 import { pickPort } from 'pick-port';
+import { redactArgs } from '../ffmpeg/redact';
 
 interface CameraConfig {
   name: string;
@@ -152,7 +153,7 @@ export class StreamingDelegate implements CameraStreamingDelegate {
     if (resolution.videoFilter) ffmpegArgs.push('-vf', resolution.videoFilter);
     ffmpegArgs.push('-f', 'image2', '-');
 
-    this.log.info(`Snapshot command: ${this.videoProcessor} ${ffmpegArgs.join(' ')}`, this.cameraConfig.name);
+    this.log.info(`Snapshot command: ${this.videoProcessor} ${redactArgs(ffmpegArgs.join(' '))}`, this.cameraConfig.name);
     const ffmpeg = spawn(this.videoProcessor, ffmpegArgs, { env: process.env });
     const chunks: Buffer[] = [];
     let hasError = false;
@@ -175,14 +176,17 @@ export class StreamingDelegate implements CameraStreamingDelegate {
       callback(undefined, snapshot);
     });
 
-    setTimeout(() => { if (!ffmpeg.killed) { ffmpeg.kill('SIGKILL'); this.log.warn('Snapshot timeout', this.cameraConfig.name); } }, 10000);
+    setTimeout(() => {
+      // killed only means a signal was sent, so check whether ffmpeg is actually still running
+      if (ffmpeg.exitCode === null && ffmpeg.signalCode === null) { ffmpeg.kill('SIGKILL'); this.log.warn('Snapshot timeout', this.cameraConfig.name); }
+    }, 10000);
   }
 
   async prepareStream(request: PrepareStreamRequest, callback: PrepareStreamCallback): Promise<void> {
     const ipv6 = request.addressVersion === 'ipv6';
-    const videoPort = await pickPort({ type: 'udp', ip: ipv6 ? '::' : '0.0.0.0', reserveTimeout: 15 });
+    // The return ports are both what HomeKit is told to send RTCP to and what FFmpeg binds for RTCP
+    // (localrtcpport below), so the two always match
     const videoReturnPort = await pickPort({ type: 'udp', ip: ipv6 ? '::' : '0.0.0.0', reserveTimeout: 15 });
-    const audioPort = await pickPort({ type: 'udp', ip: ipv6 ? '::' : '0.0.0.0', reserveTimeout: 15 });
     const audioReturnPort = await pickPort({ type: 'udp', ip: ipv6 ? '::' : '0.0.0.0', reserveTimeout: 15 });
 
     const sessionInfo: SessionInfo = {
@@ -201,8 +205,8 @@ export class StreamingDelegate implements CameraStreamingDelegate {
 
     this.log.info(`Stream prepared: ${request.targetAddress}:${request.video.port}`, this.cameraConfig.name);
     callback(undefined, {
-      video: { port: videoPort, ssrc: sessionInfo.videoSSRC, srtp_key: request.video.srtp_key, srtp_salt: request.video.srtp_salt },
-      audio: { port: audioPort, ssrc: sessionInfo.audioSSRC, srtp_key: request.audio.srtp_key, srtp_salt: request.audio.srtp_salt },
+      video: { port: videoReturnPort, ssrc: sessionInfo.videoSSRC, srtp_key: request.video.srtp_key, srtp_salt: request.video.srtp_salt },
+      audio: { port: audioReturnPort, ssrc: sessionInfo.audioSSRC, srtp_key: request.audio.srtp_key, srtp_salt: request.audio.srtp_salt },
     });
   }
 
@@ -230,6 +234,8 @@ export class StreamingDelegate implements CameraStreamingDelegate {
 
     const resolution = this.determineResolution(request.video, false);
     let bitrate = request.video.max_bit_rate;
+    // HomeKit usually opens a stream at ~300 kbps and RECONFIGURE is not handled, so allow a floor
+    if (this.videoConfig.minBitrate && bitrate < this.videoConfig.minBitrate) bitrate = this.videoConfig.minBitrate;
     if (this.videoConfig.maxBitrate && bitrate > this.videoConfig.maxBitrate) bitrate = this.videoConfig.maxBitrate;
 
     this.log.info(`Starting stream: ${resolution.width}x${resolution.height} ${bitrate}kbps`, this.cameraConfig.name);
@@ -247,11 +253,11 @@ export class StreamingDelegate implements CameraStreamingDelegate {
     if (!source) { callback(new Error('No source configured')); return; }
 
     const ffmpegArgs = this.buildFfmpegArgs(source, sessionInfo, resolution, bitrate, vcodec, encoder, request);
-    this.log.info(`FFmpeg command: ${this.videoProcessor} ${ffmpegArgs}`, this.cameraConfig.name);
+    this.log.info(`FFmpeg command: ${this.videoProcessor} ${redactArgs(ffmpegArgs)}`, this.cameraConfig.name);
 
     if (this.videoConfig.audio) {
       const copyAudio = this.videoConfig.copyAudio !== false;
-      this.log.info(`Audio: ${copyAudio ? 'copy (passthrough)' : 'transcode AAC-ELD'}`, this.cameraConfig.name);
+      this.log.info(`Audio: ${copyAudio ? 'copy (passthrough)' : 'transcode'}`, this.cameraConfig.name);
     }
 
     const args = ffmpegArgs.split(/\s+/).filter(a => a.length > 0);
@@ -291,6 +297,9 @@ export class StreamingDelegate implements CameraStreamingDelegate {
       if (qualityProfile === 'speed') { encoderOptions = '-quality 1'; gopSize = 25; bframes = 0; }
       else if (qualityProfile === 'quality') { encoderOptions = '-quality 7'; gopSize = 13; bframes = 2; }
       else if (qualityProfile === 'balanced') { encoderOptions = '-quality 4'; gopSize = 19; bframes = 0; }
+      // No profile set: still turn B-frames off. The VAAPI default uses them, and HomeKit live view
+      // then stalls until the next keyframe whenever a reference frame arrives late
+      else { bframes = 0; }
     } else if (vcodec === 'h264_amf') {
       encoderOptions = `-usage transcoding${qualityProfile ? ` -quality ${qualityProfile}` : ''}`;
       if (qualityProfile === 'speed') { gopSize = 25; bframes = 0; }
@@ -334,7 +343,7 @@ export class StreamingDelegate implements CameraStreamingDelegate {
     ffmpegArgs += ` -ssrc ${sessionInfo.videoSSRC} -f rtp` +
       ` -srtp_out_suite AES_CM_128_HMAC_SHA1_80` +
       ` -srtp_out_params ${sessionInfo.videoSRTP.toString('base64')}` +
-      ` srtp://${sessionInfo.address}:${sessionInfo.videoPort}?rtcpport=${sessionInfo.videoPort}&pkt_size=${mtu}`;
+      ` srtp://${sessionInfo.address}:${sessionInfo.videoPort}?rtcpport=${sessionInfo.videoPort}&localrtcpport=${sessionInfo.videoReturnPort}&pkt_size=${mtu}`;
 
     // Audio
     if (this.videoConfig.audio && 'audio' in request) {
@@ -347,7 +356,7 @@ export class StreamingDelegate implements CameraStreamingDelegate {
           // Transcode to AAC-ELD
           ffmpegArgs += ` -vn -sn -dn` +
             (request.audio.codec === AudioStreamingCodecType.OPUS
-              ? ' -codec:a libopus -application lowdelay'
+              ? ` -codec:a libopus -application lowdelay -frame_duration ${request.audio.packet_time}`
               : ' -codec:a libfdk_aac -profile:a aac_eld') +
             ' -flags +global_header -f null';
         }
@@ -357,11 +366,11 @@ export class StreamingDelegate implements CameraStreamingDelegate {
         ffmpegArgs += ` -ssrc ${sessionInfo.audioSSRC} -f rtp` +
           ` -srtp_out_suite AES_CM_128_HMAC_SHA1_80` +
           ` -srtp_out_params ${sessionInfo.audioSRTP.toString('base64')}` +
-          ` srtp://${sessionInfo.address}:${sessionInfo.audioPort}?rtcpport=${sessionInfo.audioPort}&pkt_size=188`;
+          ` srtp://${sessionInfo.address}:${sessionInfo.audioPort}?rtcpport=${sessionInfo.audioPort}&localrtcpport=${sessionInfo.audioReturnPort}&pkt_size=188`;
       }
     }
 
-    ffmpegArgs += ` -loglevel level${this.videoConfig.debug ? '+verbose' : ''} -progress pipe:1`;
+    ffmpegArgs += ` -loglevel level${this.videoConfig.debug ? '+verbose' : ''}`;
 
     return ffmpegArgs;
   }
