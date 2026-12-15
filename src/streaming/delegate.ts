@@ -297,6 +297,9 @@ export class StreamingDelegate implements CameraStreamingDelegate {
       if (qualityProfile === 'speed') { encoderOptions = '-quality 1'; gopSize = 25; bframes = 0; }
       else if (qualityProfile === 'quality') { encoderOptions = '-quality 7'; gopSize = 13; bframes = 2; }
       else if (qualityProfile === 'balanced') { encoderOptions = '-quality 4'; gopSize = 19; bframes = 0; }
+      // No profile set: still turn B-frames off. The VAAPI default uses them, and HomeKit live view
+      // then stalls until the next keyframe whenever a reference frame arrives late
+      else { bframes = 0; }
     } else if (vcodec === 'h264_amf') {
       encoderOptions = `-usage transcoding${qualityProfile ? ` -quality ${qualityProfile}` : ''}`;
       if (qualityProfile === 'speed') { gopSize = 25; bframes = 0; }
