@@ -240,7 +240,7 @@
       "title": "📹 Stream Settings",
       "expandable": true,
       "expanded": true,
-      "items": ["streamType"]
+      "items": ["streamType", "videoConfig.nativeSnapshot"]
     },
     {
       "type": "section",
