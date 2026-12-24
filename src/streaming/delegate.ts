@@ -149,7 +149,9 @@ export class StreamingDelegate implements CameraStreamingDelegate {
       return;
     }
 
-    if (this.fetchSnapshot && this.videoConfig.nativeSnapshot !== false) {
+    // The camera's own JPEG can't be flipped here, so flipped cameras keep using FFmpeg
+    const flipped = this.videoConfig.hflip || this.videoConfig.vflip;
+    if (this.fetchSnapshot && this.videoConfig.nativeSnapshot !== false && !flipped) {
       try {
         // Requests that arrive while a fetch is running share it instead of asking the camera again
         this.snapshotInFlight ??= this.fetchSnapshot().finally(() => { this.snapshotInFlight = undefined; });
