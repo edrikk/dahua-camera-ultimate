@@ -18,6 +18,9 @@ interface DigestAuth {
  */
 const SNAPSHOT_MAX_BYTES = 10 * 1024 * 1024;
 
+/** How long to leave the camera alone after it rejects the login, since every try counts toward its lockout */
+export const LOGIN_RETRY_MS = 10 * 60 * 1000;
+
 /**
  * An HTTP error that keeps the status code, so callers can tell a rejected login (401) from other failures.
  */
@@ -152,12 +155,12 @@ export class DahuaCameraApi {
       req?.destroy();
     };
 
-    const reconnect = (why: string) => {
+    const reconnect = (why: string, delayMs = RETRY_MS) => {
       if (closed || retry) return;
       gen++;
       teardown();
-      this.log.debug(`Event stream ${why}, reconnecting in ${RETRY_MS / 1000}s`);
-      retry = setTimeout(() => { retry = null; connect(); }, RETRY_MS);
+      this.log.debug(`Event stream ${why}, reconnecting in ${delayMs / 1000}s`);
+      retry = setTimeout(() => { retry = null; connect(); }, delayMs);
     };
 
     const arm = (my: number) => {
@@ -176,6 +179,17 @@ export class DahuaCameraApi {
       try {
         const result = await this.requestRaw('GET', path, true);
         if (closed || my !== gen) { result.response.destroy(); result.request.destroy(); return; }
+        const status = result.response.statusCode;
+        if (status !== 200) {
+          result.response.destroy();
+          result.request.destroy();
+          const rejected = status === 401;
+          onError(new HttpError(status || 0, rejected
+            ? `the camera rejected the login, trying again in ${LOGIN_RETRY_MS / 60000} minutes`
+            : `HTTP ${status}`));
+          reconnect('refused', rejected ? LOGIN_RETRY_MS : RETRY_MS);
+          return;
+        }
         request = result.request;
         response = result.response;
         response.socket?.setKeepAlive(true, 10000);

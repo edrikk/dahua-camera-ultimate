@@ -21,7 +21,7 @@ import {
 } from '../settings';
 import { pickPort } from 'pick-port';
 import { redactArgs } from '../ffmpeg/redact';
-import { HttpError } from '../dahua/api';
+import { HttpError, LOGIN_RETRY_MS } from '../dahua/api';
 
 interface CameraConfig {
   name: string;
@@ -66,6 +66,7 @@ export class StreamingDelegate implements CameraStreamingDelegate {
   private cachedSnapshot?: Buffer;
   private cachedSnapshotTime = 0;
   private snapshotInFlight?: Promise<Buffer>;
+  private loginRejectedUntil = 0;
 
   constructor(
     hap: HAP,
@@ -149,6 +150,11 @@ export class StreamingDelegate implements CameraStreamingDelegate {
       return;
     }
 
+    if (now < this.loginRejectedUntil) {
+      callback(new Error('The camera rejected the login, waiting before trying again'));
+      return;
+    }
+
     // The camera's own JPEG can't be flipped here, so flipped cameras keep using FFmpeg
     const flipped = this.videoConfig.hflip || this.videoConfig.vflip;
     if (this.fetchSnapshot && this.videoConfig.nativeSnapshot !== false && !flipped) {
@@ -165,6 +171,7 @@ export class StreamingDelegate implements CameraStreamingDelegate {
         // A rejected login would fail in FFmpeg too, and every extra failed login counts toward the camera's lockout
         if (err instanceof HttpError && err.statusCode === 401) {
           this.log.error(`Snapshot failed: the camera rejected the login (${err.message})`, this.cameraConfig.name);
+          this.loginRejectedUntil = Date.now() + LOGIN_RETRY_MS;
           callback(err);
           return;
         }
